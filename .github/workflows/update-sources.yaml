@@ -14,12 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has-branches: ${{ steps.set-matrix.outputs.has-branches }}
     steps:
       - name: Get branches matching pattern
         id: set-matrix
         run: |
           # List all branches and filter
-          branches=$(gh api repos/${{ github.repository }}/branches --paginate -q '.[] | .name' | grep -E '^(release-v.*\.x$|nightly|next$)')
+          # grep exits 1 when nothing matches; don't let that fail the step
+          branches=$(gh api repos/${{ github.repository }}/branches --paginate -q '.[] | .name' | grep -E '^(release-v.*\.x|nightly|next)$' || true)
           echo "Found branches:"
           echo "$branches"
 
@@ -39,7 +41,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build:
     needs: collect-branches
-    if: ${{ steps.collect-branches.outputs.has-branches == 'true' }}
+    if: ${{ needs.collect-branches.outputs.has-branches == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

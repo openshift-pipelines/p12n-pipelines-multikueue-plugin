@@ -13,12 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has-branches: ${{ steps.set-matrix.outputs.has-branches }}
     steps:
       - name: Get branches matching pattern
         id: set-matrix
         run: |
           # List all branches and filter
-          branches=$(gh api repos/${{ github.repository }}/branches --paginate -q '.[] | .name' | grep -E '^(release-v.*\.x$|next|nightly$)')
+          # grep exits 1 when nothing matches; don't let that fail the step
+          branches=$(gh api repos/${{ github.repository }}/branches --paginate -q '.[] | .name' | grep -E '^(release-v.*\.x|next|nightly)$' || true)
           echo "Found branches:"
           echo "$branches"
 
@@ -48,5 +50,5 @@ jobs:
           echo Triggering workflow for branch: ${{ matrix.branch }}
           
           gh workflow run "auto-merge-upstream.yaml" \
-                                                                                                                                                                                                                                                                                                              --ref ${{ matrix.branch }} \
-                                                                                                                                                                                                                                                                                                              --repo ${{ github.repository }}
+            --ref ${{ matrix.branch }} \
+            --repo ${{ github.repository }}
